@@ -9,7 +9,7 @@ export default function Login() {
 
   const handleLogin = (e) => {
     e.preventDefault();
-    const adminPassword = import.meta.env.VITE_ADMIN_PASSWORD;
+    const adminPassword = import.meta.env.VITE_ADMIN_PASSWORD || 'asdflkj@928234952';
     if (password === adminPassword) {
       sessionStorage.setItem('isAdminAuthenticated', 'true');
       navigate('/dashboard');
