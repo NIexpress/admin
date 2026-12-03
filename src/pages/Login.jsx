@@ -1,21 +1,34 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Lock } from 'lucide-react';
+import { supabase } from '../lib/supabase';
 
 export default function Login() {
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const navigate = useNavigate();
 
-  const handleLogin = (e) => {
+  // Admins sign in with a Supabase Auth account whose app_metadata.role is
+  // 'admin'. The database enforces this (public.is_admin()), so the check
+  // below only decides what to show.
+  const handleLogin = async (e) => {
     e.preventDefault();
-    const adminPassword = import.meta.env.VITE_ADMIN_PASSWORD || 'asdflkj@928234952';
-    if (password === adminPassword) {
-      sessionStorage.setItem('isAdminAuthenticated', 'true');
-      navigate('/dashboard');
-    } else {
-      setError('Invalid admin password');
+    setError('');
+    setBusy(true);
+    const { data, error: authError } = await supabase.auth.signInWithPassword({ email, password });
+    setBusy(false);
+    if (authError) {
+      setError('Invalid email or password');
+      return;
     }
+    if (data.user?.app_metadata?.role !== 'admin') {
+      await supabase.auth.signOut();
+      setError('This account is not an admin');
+      return;
+    }
+    navigate('/dashboard');
   };
 
   return (
@@ -27,22 +40,34 @@ export default function Login() {
           </div>
         </div>
         <h2 style={{ marginBottom: '0.5rem' }}>Admin Access</h2>
-        <p style={{ marginBottom: '2rem' }}>Enter the access code to continue</p>
+        <p style={{ marginBottom: '2rem' }}>Sign in with your admin account</p>
         
         <form onSubmit={handleLogin}>
+          <div className="input-group">
+            <input
+              type="email"
+              className="input-field"
+              placeholder="Admin email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              autoComplete="username"
+              required
+            />
+          </div>
           <div className="input-group">
             <input 
               type="password" 
               className="input-field" 
-              placeholder="Enter admin password"
+              placeholder="Password"
+              autoComplete="current-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
             />
           </div>
           {error && <p style={{ color: 'var(--accent-danger)', fontSize: '0.875rem', marginBottom: '1rem' }}>{error}</p>}
-          <button type="submit" className="btn btn-primary" style={{ width: '100%', padding: '0.75rem' }}>
-            Login
+          <button type="submit" className="btn btn-primary" style={{ width: '100%', padding: '0.75rem' }} disabled={busy}>
+            {busy ? 'Signing in…' : 'Login'}
           </button>
         </form>
       </div>

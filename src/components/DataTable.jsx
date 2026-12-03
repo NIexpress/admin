@@ -3,18 +3,19 @@ import { supabase } from '../lib/supabase';
 import { exportToExcel, exportToPDF } from '../utils/exportUtils';
 import { Search, ChevronDown, ChevronUp, Download, FileText, Filter, X, Columns, RefreshCw } from 'lucide-react';
 import RecordDetailsModal from './RecordDetailsModal';
+import { profilesSource, loadUserPhoneMap, resolveUserId, USER_ID_COLUMNS } from '../lib/profiles';
 
 const PRIORITY_COLS = ['id', 'name', 'title', 'phone', 'email', 'status', 'created_at', 'updated_at'];
 const MAX_VISIBLE_COLS = 8;
 
-export default function DataTable({ tableName }) {
+export default function DataTable({ tableName, initialStatus = '' }) {
   const [data, setData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
   // Search & Filter state
   const [globalSearch, setGlobalSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState('');
+  const [statusFilter, setStatusFilter] = useState(initialStatus);
   
   // Column Visibility
   const [hiddenColumns, setHiddenColumns] = useState(new Set());
@@ -49,13 +50,30 @@ export default function DataTable({ tableName }) {
     setLoading(true);
     setError(null);
     try {
-      const { data: tableData, error: fetchError } = await supabase
-        .from(tableName)
+      const source = tableName === 'profiles' ? await profilesSource() : tableName;
+      const { data: rawData, error: fetchError } = await supabase
+        .from(source)
         .select('*')
         .order(sortConfig.key || 'id', { ascending: sortConfig.direction === 'asc' });
-      
+
       if (fetchError) throw fetchError;
-      setData(tableData || []);
+
+      // Show user references as phone numbers instead of internal ids.
+      let tableData = rawData || [];
+      const idCols = tableData.length ? USER_ID_COLUMNS.filter((c) => c in tableData[0]) : [];
+      if (idCols.length) {
+        try {
+          const phones = await loadUserPhoneMap();
+          tableData = tableData.map((row) => {
+            const out = { ...row };
+            for (const c of idCols) out[c] = resolveUserId(row[c], phones);
+            return out;
+          });
+        } catch (e) {
+          console.error('Could not resolve user phone numbers', e);
+        }
+      }
+      setData(tableData);
       
       // Auto-hide columns that aren't in the initial MAX_VISIBLE_COLS
       if (tableData && tableData.length > 0) {
