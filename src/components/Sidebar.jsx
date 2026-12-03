@@ -22,8 +22,8 @@ export default function Sidebar() {
     fetchTables();
   }, []);
 
-  const handleLogout = () => {
-    sessionStorage.removeItem('isAdminAuthenticated');
+  const handleLogout = async () => {
+    await supabase.auth.signOut();
     navigate('/');
   };
 

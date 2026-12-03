@@ -9,7 +9,7 @@ export default function Profiles() {
 
   const fetchProfiles = async () => {
     setLoading(true);
-    const { data, error } = await supabase.from('profiles').select('*').order('created_at', { ascending: false });
+    const { data, error } = await supabase.from('admin_profiles').select('*').order('created_at', { ascending: false });
     if (error) console.error(error);
     else setData(data);
     setLoading(false);

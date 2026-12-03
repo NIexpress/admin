@@ -50,7 +50,8 @@ export default function DataTable({ tableName }) {
     setError(null);
     try {
       const { data: tableData, error: fetchError } = await supabase
-        .from(tableName)
+        // profiles has secret columns; admins read it through admin_profiles
+        .from(tableName === 'profiles' ? 'admin_profiles' : tableName)
         .select('*')
         .order(sortConfig.key || 'id', { ascending: sortConfig.direction === 'asc' });
       

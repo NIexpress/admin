@@ -1,10 +1,20 @@
 import { useState, useEffect } from 'react';
 import { Navigate, Outlet } from 'react-router-dom';
 import Sidebar from './Sidebar';
+import { supabase } from '../lib/supabase';
 import { Moon, Sun } from 'lucide-react';
 
 export default function Layout() {
-  const isAuthenticated = sessionStorage.getItem('isAdminAuthenticated') === 'true';
+  // undefined = still checking, false = not an admin, true = admin session
+  const [isAuthenticated, setIsAuthenticated] = useState(undefined);
+
+  useEffect(() => {
+    const check = (session) =>
+      setIsAuthenticated(session?.user?.app_metadata?.role === 'admin');
+    supabase.auth.getSession().then(({ data }) => check(data.session));
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => check(session));
+    return () => sub.subscription.unsubscribe();
+  }, []);
   const [theme, setTheme] = useState('dark');
 
   useEffect(() => {
@@ -19,6 +29,10 @@ export default function Layout() {
     localStorage.setItem('theme', newTheme);
     document.documentElement.setAttribute('data-theme', newTheme);
   };
+
+  if (isAuthenticated === undefined) {
+    return null;
+  }
 
   if (!isAuthenticated) {
     return <Navigate to="/" replace />;

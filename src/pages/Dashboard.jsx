@@ -26,7 +26,7 @@ export default function Dashboard() {
           { count: parcelsCount },
           { count: activeJourneysCount }
         ] = await Promise.all([
-          supabase.from('profiles').select('*', { count: 'exact', head: true }),
+          supabase.from('admin_profiles').select('*', { count: 'exact', head: true }),
           supabase.from('journeys').select('*', { count: 'exact', head: true }),
           supabase.from('parcels').select('*', { count: 'exact', head: true }),
           supabase.from('journeys').select('*', { count: 'exact', head: true }).eq('status', 'active')
